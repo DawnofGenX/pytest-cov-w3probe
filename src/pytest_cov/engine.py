@@ -83,6 +83,7 @@ class CovController:
         self.topdir = os.fspath(rootdir) if rootdir is not None else os.fspath(Path.cwd())
         self.is_collocated = None
         self.started = False
+        self.invocation_dir = Path.cwd()
 
     @contextlib.contextmanager
     def ensure_topdir(self):
@@ -148,6 +149,14 @@ class CovController:
             line += '\n\n'
             stream.write(line)
 
+    def _report_path(self, path):
+        if path is None or path == '':
+            return path
+        path = Path(path)
+        if not path.is_absolute():
+            path = self.invocation_dir / path
+        return os.fspath(path)
+
     @_ensure_topdir
     def summary(self, stream):
         """Produce coverage reports."""
@@ -185,7 +194,7 @@ class CovController:
         if 'annotate' in self.cov_report:
             annotate_dir = self.cov_report['annotate']
 
-            self.cov.annotate(ignore_errors=True, directory=annotate_dir)
+            self.cov.annotate(ignore_errors=True, directory=self._report_path(annotate_dir))
             # We need to call Coverage.report here, just to get the total
             # Coverage.annotate don't return any total and we need it for --cov-fail-under.
 
@@ -198,39 +207,39 @@ class CovController:
         # Produce html report if wanted.
         if 'html' in self.cov_report:
             output = self.cov_report['html']
-            self.cov.html_report(ignore_errors=True, directory=output)
+            self.cov.html_report(ignore_errors=True, directory=self._report_path(output))
             stream.write(f'Coverage HTML written to dir {self.cov.config.html_dir if output is None else output}\n')
 
         # Produce xml report if wanted.
         if 'xml' in self.cov_report:
             output = self.cov_report['xml']
-            self.cov.xml_report(ignore_errors=True, outfile=output)
+            self.cov.xml_report(ignore_errors=True, outfile=self._report_path(output))
             stream.write(f'Coverage XML written to file {self.cov.config.xml_output if output is None else output}\n')
 
         # Produce json report if wanted
         if 'json' in self.cov_report:
             output = self.cov_report['json']
-            self.cov.json_report(ignore_errors=True, outfile=output)
+            self.cov.json_report(ignore_errors=True, outfile=self._report_path(output))
             stream.write('Coverage JSON written to file %s\n' % (self.cov.config.json_output if output is None else output))
 
         # Produce Markdown report if wanted.
         if 'markdown' in self.cov_report:
             output = self.cov_report['markdown']
-            with Path(output).open('w') as output_file:
+            with Path(self._report_path(output)).open('w') as output_file:
                 self.cov.report(ignore_errors=True, file=output_file, output_format='markdown')
             stream.write(f'Coverage Markdown information written to file {output}\n')
 
         # Produce Markdown report if wanted, appending to output file
         if 'markdown-append' in self.cov_report:
             output = self.cov_report['markdown-append']
-            with Path(output).open('a') as output_file:
+            with Path(self._report_path(output)).open('a') as output_file:
                 self.cov.report(ignore_errors=True, file=output_file, output_format='markdown')
             stream.write(f'Coverage Markdown information appended to file {output}\n')
 
         # Produce lcov report if wanted.
         if 'lcov' in self.cov_report:
             output = self.cov_report['lcov']
-            self.cov.lcov_report(ignore_errors=True, outfile=output)
+            self.cov.lcov_report(ignore_errors=True, outfile=self._report_path(output))
 
             # We need to call Coverage.report here, just to get the total
             # Coverage.lcov_report doesn't return any total and we need it for --cov-fail-under.

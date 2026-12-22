@@ -5,6 +5,11 @@ Changelog
 Unreleased
 ----------
 
+* Fixed relative report destinations passed to ``--cov-report=TYPE:DEST`` being
+  resolved against pytest's rootdir instead of the directory pytest was invoked
+  from.
+  See `#328 <https://github.com/pytest-dev/pytest-cov/issues/328>`_.
+
 * Fixed no_cover markers and fixtures when coverage is disabled with --no-cov.
   Fixes #590.
 * Document the import-path difference between ``coverage run -m pytest`` and ``pytest --cov`` for users migrating from coverage.py.

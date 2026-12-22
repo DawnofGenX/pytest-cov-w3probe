@@ -2122,3 +2122,26 @@ def test_issue_417(testdir):
     # https://github.com/pytest-dev/pytest-cov/issues/417
     whatever = testdir.maketxtfile(whatever='')
     testdir.inline_genitems(whatever)
+
+
+def test_relative_report_destinations_use_invocation_cwd(testdir, monkeypatch):
+    testdir.makefile('.toml', pyproject=PYPROJECTTOML)
+    subdir = testdir.mkdir('subdir')
+    script = subdir.join('test_in_subdir.py')
+    script.write(EXCLUDED_TEST)
+    monkeypatch.chdir(subdir)
+
+    result = testdir.runpytest(
+        '-v',
+        f'--cov={subdir}',
+        '--cov-report=html:cov_html',
+        '--cov-report=xml:cov.xml',
+        'test_in_subdir.py',
+    )
+
+    assert result.ret == 0
+    assert subdir.join('cov_html').check(dir=True)
+    assert subdir.join('cov_html', 'index.html').check()
+    assert subdir.join('cov.xml').check()
+    assert not testdir.tmpdir.join('cov_html').check()
+    assert not testdir.tmpdir.join('cov.xml').check()
