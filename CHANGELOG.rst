@@ -5,6 +5,11 @@ Changelog
 Unreleased
 ----------
 
+* Fixed ``no_cover`` tests failing when the project directory is inaccessible
+  from the test's filesystem view (for example under pyfakefs), because pausing
+  and resuming coverage no longer changes the working directory.
+  See `#419 <https://github.com/pytest-dev/pytest-cov/issues/419>`_.
+
 * Fixed no_cover markers and fixtures when coverage is disabled with --no-cov.
   Fixes #590.
 * Document the import-path difference between ``coverage run -m pytest`` and ``pytest --cov`` for users migrating from coverage.py.

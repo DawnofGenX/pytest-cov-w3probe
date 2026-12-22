@@ -91,12 +91,10 @@ class CovController:
         yield
         os.chdir(original_cwd)
 
-    @_ensure_topdir
     def pause(self):
         self.started = False
         self.cov.stop()
 
-    @_ensure_topdir
     def resume(self):
         self.cov.start()
         self.started = True

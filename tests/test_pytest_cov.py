@@ -2122,3 +2122,47 @@ def test_issue_417(testdir):
     # https://github.com/pytest-dev/pytest-cov/issues/417
     whatever = testdir.maketxtfile(whatever='')
     testdir.inline_genitems(whatever)
+
+
+def test_no_cover_does_not_chdir_to_topdir(testdir):
+    # Simulate a filesystem where the project root is unavailable (e.g. a
+    # pyfakefs test): pausing/resuming coverage must not chdir into it (#419).
+    script = testdir.makepyfile(
+        """
+import os
+import pytest
+
+_ROOT = os.path.realpath(os.getcwd())
+_REAL_CHDIR = os.chdir
+
+
+def _fake_chdir(path):
+    if os.path.realpath(os.fspath(path)) == _ROOT:
+        raise FileNotFoundError(2, 'No such file or directory', path)
+    return _REAL_CHDIR(path)
+
+
+@pytest.fixture(autouse=True)
+def _block_topdir_chdir(monkeypatch):
+    monkeypatch.setattr(os, 'chdir', _fake_chdir)
+    yield
+
+
+def foobar():
+    return 1
+
+
+def test_covered():
+    assert foobar() == 1
+
+
+@pytest.mark.no_cover
+def test_no_cover():
+    assert foobar() == 1
+"""
+    )
+
+    result = testdir.runpytest('-v', f'--cov={script.dirpath()}', '--cov-report=term-missing', script)
+
+    assert result.ret == 0
+    result.stdout.fnmatch_lines(['*2 passed*'])
