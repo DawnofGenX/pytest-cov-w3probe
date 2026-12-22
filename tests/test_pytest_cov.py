@@ -2122,3 +2122,49 @@ def test_issue_417(testdir):
     # https://github.com/pytest-dev/pytest-cov/issues/417
     whatever = testdir.maketxtfile(whatever='')
     testdir.inline_genitems(whatever)
+
+
+def test_relative_cov_source_with_config_in_subdirectory(testdir):
+    # `-c config/pyproject.toml` makes pytest's rootdir the config directory,
+    # but relative --cov paths are still relative to the invocation directory.
+    testdir.mkdir('config').join('pyproject.toml').write(
+        """
+[tool.pytest.ini_options]
+"""
+    )
+    src = testdir.mkdir('src')
+    src.join('__init__.py').write('')
+    src.join('app.py').write('def app():\n    return "app"\n')
+    blueprints = src.mkdir('blueprints')
+    blueprints.join('__init__.py').write('')
+    blueprints.join('model.py').write('def model():\n    return 1\n')
+    tests = testdir.mkdir('tests')
+    script = tests.join('test_blueprints.py')
+    script.write(
+        """
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
+
+from app import app
+from blueprints.model import model
+
+
+def test_blueprints():
+    assert app() == 'app'
+    assert model() == 1
+"""
+    )
+
+    result = testdir.runpytest(
+        '-c',
+        'config/pyproject.toml',
+        '--cov=src/blueprints',
+        '--cov-report=term-missing',
+        str(script),
+    )
+
+    assert result.ret == 0
+    result.stdout.fnmatch_lines(['src/blueprints/model.py* 100%*'])
+    assert 'src/app.py' not in result.stdout.str()

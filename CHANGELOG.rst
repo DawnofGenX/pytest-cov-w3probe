@@ -5,6 +5,11 @@ Changelog
 Unreleased
 ----------
 
+* Fixed relative ``--cov`` sources being resolved against pytest's rootdir when
+  the rootdir is not an ancestor of the invocation directory (for example when
+  ``-c`` points to a config file in another directory).
+  See `#471 <https://github.com/pytest-dev/pytest-cov/issues/471>`_.
+
 * Fixed no_cover markers and fixtures when coverage is disabled with --no-cov.
   Fixes #590.
 * Document the import-path difference between ``coverage run -m pytest`` and ``pytest --cov`` for users migrating from coverage.py.

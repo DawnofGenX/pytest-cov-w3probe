@@ -79,8 +79,21 @@ class CovController:
         # current working directory. pytest's rootdir is what the user means by
         # "the project", so anchor to it when we know it -- otherwise running
         # from a subdirectory silently ignores the project's coverage config
-        # (#692). It only differs from ``cwd`` in exactly that case.
-        self.topdir = os.fspath(rootdir) if rootdir is not None else os.fspath(Path.cwd())
+        # (#692). Only anchor when the invocation directory is inside rootdir:
+        # with ``-c config/pyproject.toml`` or an explicit ``--rootdir`` pytest
+        # can pick a rootdir that is not an ancestor of the invocation
+        # directory, and overriding the cwd there breaks relative paths like
+        # ``--cov=src/pkg`` (#471).
+        invocation_dir = Path.cwd()
+        if rootdir is not None:
+            root_path = Path(rootdir)
+            try:
+                invocation_dir.resolve().relative_to(root_path.resolve())
+            except ValueError:
+                pass
+            else:
+                invocation_dir = root_path
+        self.topdir = os.fspath(invocation_dir)
         self.is_collocated = None
         self.started = False
 
