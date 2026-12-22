@@ -5,6 +5,10 @@ Changelog
 Unreleased
 ----------
 
+* Fixed ``--cov-report=`` not clearing reports requested earlier (for example
+  from ``addopts``), so it now disables reporting as documented.
+  See `#507 <https://github.com/pytest-dev/pytest-cov/issues/507>`_.
+
 * Fixed no_cover markers and fixtures when coverage is disabled with --no-cov.
   Fixes #590.
 * Document the import-path difference between ``coverage run -m pytest`` and ``pytest --cov`` for users migrating from coverage.py.

@@ -72,6 +72,13 @@ def validate_context(arg):
 class StoreReport(argparse.Action):
     def __call__(self, parser, namespace, values, option_string=None):
         report_type, file = values
+        if report_type == '':
+            # An empty report disables reporting, including any reports
+            # accumulated so far (for example from ``addopts``).
+            namespace.cov_report.clear()
+            namespace.cov_report[''] = None
+            return
+        namespace.cov_report.pop('', None)
         namespace.cov_report[report_type] = file
 
         # coverage.py doesn't set a default file for markdown output_format

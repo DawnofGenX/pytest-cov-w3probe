@@ -2122,3 +2122,37 @@ def test_issue_417(testdir):
     # https://github.com/pytest-dev/pytest-cov/issues/417
     whatever = testdir.maketxtfile(whatever='')
     testdir.inline_genitems(whatever)
+
+
+def test_empty_cov_report_overrides_previous_reports(testdir):
+    script = testdir.makepyfile(SCRIPT_SIMPLE)
+
+    result = testdir.runpytest(
+        '-v',
+        f'--cov={script.dirpath()}',
+        '--cov-report=term-missing',
+        '--cov-report=',
+        script,
+    )
+
+    assert result.ret == 0
+    stdout = result.stdout.str().replace(sys.executable, '<SYS.EXECUTABLE>')
+    assert 'coverage' not in stdout
+    result.stdout.fnmatch_lines(['*1 passed*'])
+
+
+def test_report_after_empty_cov_report_still_renders(testdir):
+    script = testdir.makepyfile(SCRIPT_SIMPLE)
+
+    result = testdir.runpytest(
+        '-v',
+        f'--cov={script.dirpath()}',
+        '--cov-report=',
+        '--cov-report=term-missing',
+        script,
+    )
+
+    assert result.ret == 0
+    result.stdout.fnmatch_lines(
+        ['*_ coverage: platform *, python * _*', f'*test_report_after_empty_cov_report_still_renders* {SCRIPT_SIMPLE_RESULT}*']
+    )
